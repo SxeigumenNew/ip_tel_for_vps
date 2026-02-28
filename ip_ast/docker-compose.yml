@@ -1,0 +1,44 @@
+services:
+  asterisk:
+    image: andrius/asterisk:22
+    container_name: asterisk
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./asterisk:/etc/asterisk:ro
+      - ./recordings:/var/spool/asterisk/monitor
+    environment:
+      - TZ=Europe/Berlin
+
+  recordings-api:
+    build: ./recordings-api
+    container_name: recordings-api
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - RECORDINGS_DIR=/recordings
+      - TZ=Europe/Berlin
+    volumes:
+      - ./recordings:/recordings:ro
+    depends_on:
+      - asterisk
+
+  conference-api:
+    build: ./conference-api
+    container_name: conference-api
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - TZ=Europe/Berlin
+      - API_PORT=8001
+      - AMI_HOST=127.0.0.1
+      - AMI_PORT=5038
+      - AMI_USER=amiadmin
+      - AMI_PASS=superpass
+      - CHANNEL_TECH=PJSIP
+      - ORIGINATE_CONTEXT=from-internal
+      - ORIGINATE_PRIORITY=1
+      - DEFAULT_CONF=7000
+      - CONF_ROOMS=6000,7000
+    depends_on:
+      - asterisk
